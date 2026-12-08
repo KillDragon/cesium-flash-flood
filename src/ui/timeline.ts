@@ -3,8 +3,9 @@
 // Contract (plan Task 14 + binding global constraints):
 //   - Timeline(container, { onSeek, onPlayPause, onSpeed }) builds a horizontal
 //     transport bar: play/pause button (播放 / 暂停), a seek slider (input
-//     range 0..1000 mapped onto the duration), speed toggle buttons 1x / 2x /
-//     4x and a time readout of the form 「时长 mm:ss」.
+//     range 0..1000 mapped onto the duration), speed toggle buttons 4x / 10x /
+//     20x with 4x active by default (owner ruling R16, 2026-12-08) and a time
+//     readout of the form 「时长 mm:ss」.
 //   - setTime(t, playing) is the app->widget update path: it re-positions the
 //     slider and refreshes the readout and the play/pause label WITHOUT
 //     triggering onSeek. Programmatic value writes never dispatch DOM events,
@@ -32,8 +33,8 @@ export interface TimelineOptions {
   onSpeed: (x: PlaybackSpeed) => void;
 }
 
-/** Speed toggle buttons in display order (binding global constraint). */
-const SPEEDS: readonly PlaybackSpeed[] = [1, 2, 4];
+/** Speed toggle buttons in display order (owner ruling R16, 2026-12-08). */
+const SPEEDS: readonly PlaybackSpeed[] = [4, 10, 20];
 
 /** Formats seconds as zero-padded mm:ss. */
 function formatTime(totalSeconds: number): string {
@@ -93,7 +94,7 @@ export class Timeline {
       btn.className = 'timeline__speed';
       btn.textContent = `${x}x`;
       btn.title = `${x} 倍速`;
-      if (x === 1) btn.classList.add('is-active');
+      if (x === 4) btn.classList.add('is-active'); // 4x default (R16, 2026-12-08)
       btn.addEventListener('click', () => {
         for (const other of this.speedButtons.values()) other.classList.remove('is-active');
         btn.classList.add('is-active');

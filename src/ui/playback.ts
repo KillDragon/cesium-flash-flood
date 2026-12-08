@@ -14,10 +14,13 @@
 //     and fires onEnd again on the second completed run.
 //   - play() at the end of the timeline is a no-op — replaying is an explicit
 //     seek back (the app layer owns that UX, e.g. via the timeline slider).
-//   - setSpeed(x) scales subsequent ticks only; 1 | 2 | 4 are the demo speeds.
+//   - setSpeed(x) scales subsequent ticks only; 4 | 10 | 20 are the demo
+//     speeds (owner ruling R16, 2026-12-08: retuned from 1 | 2 | 4 because the
+//     66-102 min simulated duration read too slow for client demos; the pinned
+//     engine parameters stay untouched).
 
-/** Demo playback speeds exposed by the timeline (binding global constraint). */
-export type PlaybackSpeed = 1 | 2 | 4;
+/** Demo playback speeds exposed by the timeline (owner ruling R16, 2026-12-08). */
+export type PlaybackSpeed = 4 | 10 | 20;
 
 /** Options accepted by the Playback constructor. */
 export interface PlaybackOptions {
@@ -34,7 +37,7 @@ export class Playback {
   private readonly durationSeconds: number;
   private readonly onTime: (t: number) => void;
   private readonly onEnd?: () => void;
-  private speed: PlaybackSpeed = 1;
+  private speed: PlaybackSpeed = 4;
   private currentTime = 0;
   private isPlaying = false;
 

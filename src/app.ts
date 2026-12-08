@@ -128,7 +128,7 @@ export class App {
   private playback: Playback | undefined;
   /** Duration of the current playback (Playback keeps its copy private). */
   private playbackDuration = 0;
-  private playbackSpeed: PlaybackSpeed = 1;
+  private playbackSpeed: PlaybackSpeed = 4;
 
   /** Last observed armed states, for the toolbar/guide poll-diff. */
   private lastDrawActive = false;

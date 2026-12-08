@@ -27,27 +27,27 @@ function makeClock(onTime = vi.fn(), onEnd?: () => void): Playback {
 }
 
 describe('Playback (tick injection)', () => {
-  it('advances by dt * speed: play + tick(10) x6 at 2x reaches 120', () => {
+  it('advances by dt * speed: play + tick(10) x6 at 10x reaches 600', () => {
     const onTime = vi.fn();
-    const clock = makeClock(onTime);
+    const clock = new Playback({ durationSeconds: 1000, onTime });
     clock.play();
-    clock.setSpeed(2);
+    clock.setSpeed(10);
     for (let i = 0; i < 6; i += 1) clock.tick(10);
-    expect(clock.time).toBe(120);
+    expect(clock.time).toBe(600);
     expect(clock.playing).toBe(true);
-    expect(onTime.mock.calls.map(([t]) => t)).toEqual([20, 40, 60, 80, 100, 120]);
+    expect(onTime.mock.calls.map(([t]) => t)).toEqual([100, 200, 300, 400, 500, 600]);
   });
 
   it('paused ticks do not advance time or fire onTime', () => {
     const onTime = vi.fn();
     const clock = makeClock(onTime);
     clock.play();
-    clock.tick(10);
+    clock.tick(10); // default speed 4 -> 40
     clock.pause();
     onTime.mockClear();
     clock.tick(10);
     clock.tick(50);
-    expect(clock.time).toBe(10);
+    expect(clock.time).toBe(40);
     expect(clock.playing).toBe(false);
     expect(onTime).not.toHaveBeenCalled();
   });
@@ -84,8 +84,8 @@ describe('Playback.seek', () => {
     clock.play();
     clock.seek(30);
     expect(clock.playing).toBe(true);
-    clock.tick(10);
-    expect(clock.time).toBe(40);
+    clock.tick(10); // default speed 4 -> 30 + 40
+    expect(clock.time).toBe(70);
   });
 });
 
@@ -95,9 +95,9 @@ describe('Playback (end of timeline)', () => {
     const onEnd = vi.fn();
     const clock = new Playback({ durationSeconds: 100, onTime, onEnd });
     clock.play();
-    clock.tick(60);
+    clock.tick(10); // default speed 4 -> 40
     expect(onEnd).not.toHaveBeenCalled();
-    clock.tick(60); // 120 >= 100 -> clamped arrival
+    clock.tick(20); // 40 + 80 = 120 >= 100 -> clamped arrival
     expect(clock.time).toBe(100);
     expect(clock.playing).toBe(false);
     expect(onTime).toHaveBeenLastCalledWith(100);
@@ -126,9 +126,9 @@ describe('Playback (end of timeline)', () => {
     expect(clock.time).toBe(0);
     clock.play();
     expect(clock.playing).toBe(true);
-    clock.tick(20);
+    clock.tick(5); // default speed 4 -> 20, mid-run
     expect(clock.time).toBe(20);
-    clock.tick(30);
+    clock.tick(10); // 20 + 40 = 60 >= 50 -> second arrival
     expect(onEnd).toHaveBeenCalledTimes(2);
   });
 
@@ -147,23 +147,23 @@ describe('Playback.setSpeed', () => {
   it('applies to subsequent ticks only', () => {
     const clock = makeClock();
     clock.play();
-    clock.tick(10); // speed 1
-    clock.setSpeed(4);
-    clock.tick(10); // 10 + 40
-    expect(clock.time).toBe(50);
+    clock.tick(10); // default speed 4
+    clock.setSpeed(10);
+    clock.tick(10); // 40 + 100
+    expect(clock.time).toBe(140);
   });
 
-  it('accepts 1, 2 and 4 and scales ticks accordingly', () => {
+  it('accepts 4, 10 and 20 and scales ticks accordingly', () => {
     const clock = makeClock();
     clock.play();
-    clock.setSpeed(1);
-    clock.tick(10);
-    expect(clock.time).toBe(10);
-    clock.setSpeed(2);
-    clock.tick(10);
-    expect(clock.time).toBe(30);
     clock.setSpeed(4);
-    clock.tick(10);
+    clock.tick(5);
+    expect(clock.time).toBe(20);
+    clock.setSpeed(10);
+    clock.tick(5);
     expect(clock.time).toBe(70);
+    clock.setSpeed(20);
+    clock.tick(5);
+    expect(clock.time).toBe(170);
   });
 });
