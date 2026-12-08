@@ -30,7 +30,7 @@
 // Pure function, no dependencies. Consumers: the terrain renderer (per-cell
 // overlay colors) and ui/legend.ts (CSS gradient stops) — both derive from
 // this single source so map and legend can never drift apart. The legend's
-// bottom edge becoming transparent is semantically correct: no water, no
+// top edge becoming transparent is semantically correct: no water, no
 // color.
 //
 // Performance: allocation is one 4-tuple per call; one Math.pow rides along

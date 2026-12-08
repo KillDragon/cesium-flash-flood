@@ -10,9 +10,7 @@
 
 **在线演示：** <https://killdragon.github.io/cesium-flash-flood/>
 
-<!-- 截图/GIF 占位 —— Task 17 补充素材（如 docs/assets/demo.gif）后替换本注释：
-![山洪淹没演示](docs/assets/demo.gif)
--->
+![山洪淹没演示——沿沟道网络的行波推进](docs/assets/demo-hero.jpg)
 
 ## 特性
 

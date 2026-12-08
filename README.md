@@ -10,9 +10,7 @@ Interactive flash-flood visualization built with CesiumJS on real 30 m terrain. 
 
 **Live demo:** <https://killdragon.github.io/cesium-flash-flood/>
 
-<!-- Screenshot/GIF placeholder — Task 17 will add the asset (e.g. docs/assets/demo.gif) and replace this comment:
-![Flash flood demo](docs/assets/demo.gif)
--->
+![Flash-flood inundation demo — traveling wave along the channel network](docs/assets/demo-hero.jpg)
 
 ## Features
 

@@ -201,7 +201,7 @@ export class InundationPrimitive {
         },
       });
     }
-    // Translucent (the ramp's alpha is 120..230), flat shading — matches the
+    // Translucent (the ramp's alpha is 0..230), flat shading — matches the
     // appearance GroundPrimitive itself would default to for colored
     // instances (verified against the cesium 1.140 runtime).
     this.primitive = viewer.scene.primitives.add(new Cesium.GroundPrimitive({
