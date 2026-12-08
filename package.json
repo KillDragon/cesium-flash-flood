@@ -1,0 +1,22 @@
+{
+  "name": "cesium-flash-flood",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "cesium": "^1.140.0",
+    "geotiff": "^3.0.5"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-static-copy": "^3.4.0",
+    "vitest": "^4.1.12"
+  }
+}
