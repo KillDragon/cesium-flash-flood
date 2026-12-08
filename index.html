@@ -6,7 +6,8 @@
     <title>cesium-flash-flood</title>
     <script>
       // Must run before any module script loads Cesium.
-      window.CESIUM_BASE_URL = '/cesium/';
+      // Relative so it resolves against the deployed base path (GitHub Pages project site).
+      window.CESIUM_BASE_URL = 'cesium/';
     </script>
     <style>
       html,
