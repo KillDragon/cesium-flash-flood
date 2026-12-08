@@ -27,6 +27,10 @@
 //   - Imagery layering: hillshade BELOW Esri World Imagery, so an offline
 //     demo degrades to the hillshade instead of a black globe; the Esri credit
 //     string rides the provider and stays in Cesium's credit display.
+//   - Debug easter egg (T17, kept after acceptance): a page URL whose query
+//     string contains `fps` (e.g. `.../?fps`) pins a small fixed 「帧率 N」
+//     readout updated from this loop's rAF timestamps; no `fps` parameter →
+//     no overlay and zero behavioral change.
 import * as Cesium from 'cesium';
 import { SCENES, type SceneDef } from './scenes';
 import { loadDemGrid, type DemGrid } from './engine/dem-grid';
@@ -281,8 +285,10 @@ export class App {
     };
 
     // --- single animation loop -------------------------------------------------
+    const fpsMeter = createFpsMeterIfRequested();
     let lastTime = performance.now();
     const loop = (now: number) => {
+      fpsMeter?.frame(now);
       const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.1);
       lastTime = now;
 
@@ -542,6 +548,54 @@ export class App {
       duration: durationSeconds,
     });
   }
+}
+
+/**
+ * Debug fps readout (Task 17): a small fixed 「帧率 N」 badge, created only
+ * when the page URL's query string contains an `fps` parameter (e.g.
+ * `.../?fps`) and kept after acceptance as a debugging easter egg. Counts
+ * rAF frames and refreshes the number roughly twice per second; with no such
+ * parameter nothing is created and the animation loop is untouched.
+ */
+class FpsMeter {
+  private readonly el = document.createElement('div');
+  /** Start of the current counting window (rAF time base). */
+  private windowStartMs = performance.now();
+  private frames = 0;
+
+  constructor() {
+    const s = this.el.style;
+    s.position = 'fixed';
+    s.top = '64px'; // just below the toolbar, mirroring the stats-panel row
+    s.right = '16px';
+    s.padding = '4px 10px';
+    s.border = HAIRLINE;
+    s.borderRadius = '6px';
+    s.background = CHROME;
+    s.color = '#e2e8f0';
+    s.font = FONT_STACK;
+    s.pointerEvents = 'none';
+    s.zIndex = '5'; // above the map chrome, below the error overlay (10)
+    this.el.textContent = '帧率 --';
+    document.body.appendChild(this.el);
+  }
+
+  /** Count one rAF frame; refresh the readout about twice per second. */
+  frame(nowMs: number): void {
+    this.frames += 1;
+    const elapsedMs = nowMs - this.windowStartMs;
+    if (elapsedMs < 500) return;
+    this.el.textContent = `帧率 ${Math.round((this.frames * 1000) / elapsedMs)}`;
+    this.frames = 0;
+    this.windowStartMs = nowMs;
+  }
+}
+
+/** The fps overlay exists only for URLs whose query string has an `fps` param. */
+function createFpsMeterIfRequested(): FpsMeter | undefined {
+  return new URLSearchParams(document.location.search).has('fps')
+    ? new FpsMeter()
+    : undefined;
 }
 
 /** Expand a ring's bbox by `pad` (relative), clamped into the scene camera box. */
