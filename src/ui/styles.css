@@ -1,6 +1,7 @@
 /* src/ui/styles.css — repo-wide UI stylesheet (created in Task 10).
    Layout: base page rules first, then feature styles in task order; later
-   tasks (14/15) append below. Imported from src/main.ts. */
+   tasks (14/15) append below. Imported from src/ui/toolbar.ts (single
+   wiring point, Task 14) so styles ship from any entry that pulls the UI. */
 
 /* ------------------------------------------------------------------ */
 /* Base page + full-height container (Task 10; mirrors index.html so    */
@@ -89,4 +90,217 @@ body {
 .depth-legend__tick-label {
   font-size: 11px;
   color: #cbd5e1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Task 14 — toolbar, timeline transport, stats panel. Class names are  */
+/* assigned in src/ui/toolbar.ts / timeline.ts / stats-panel.ts; panel  */
+/* chrome (dark translucent slate, hairline border, soft shadow) is     */
+/* kept in lockstep with .depth-legend above. All three widgets are     */
+/* absolutely positioned over the map inside #ui-root; interactive ones */
+/* re-enable pointer-events (the root overlay disables it).            */
+/* ------------------------------------------------------------------ */
+
+.toolbar,
+.timeline,
+.stats-panel {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  color: #e2e8f0;
+  font:
+    12px/1.4 system-ui,
+    'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  user-select: none;
+}
+
+/* --- Toolbar (top action bar) -------------------------------------- */
+
+.toolbar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  pointer-events: auto;
+}
+
+.toolbar__btn,
+.timeline__play,
+.timeline__speed {
+  font: inherit;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.toolbar__btn:hover,
+.timeline__play:hover,
+.timeline__speed:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.toolbar__btn:active,
+.timeline__play:active,
+.timeline__speed:active {
+  transform: translateY(1px);
+}
+
+/* Mode buttons while armed (画多边形 / 点水源) and the transport play
+   button while playing share one accent so "live" state reads at a glance. */
+.toolbar__btn--mode.is-active,
+.timeline__play.is-playing,
+.timeline__speed.is-active {
+  background: rgba(57, 135, 229, 0.3);
+  border-color: rgba(57, 135, 229, 0.9);
+}
+
+.toolbar__scene {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  color: #cbd5e1;
+}
+
+.toolbar__scene-select {
+  font: inherit;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 6px 8px;
+  max-width: 200px;
+  cursor: pointer;
+}
+
+.toolbar__spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+/* --- Timeline (bottom transport bar; stops short of the legend) ----- */
+
+.timeline {
+  position: absolute;
+  left: 16px;
+  right: 140px; /* clears .depth-legend (bottom-right corner) */
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  pointer-events: auto;
+}
+
+.timeline__play {
+  min-width: 56px; /* keeps 播放/暂停 from nudging the slider */
+}
+
+.timeline__slider {
+  flex: 1 1 160px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  outline: none;
+  cursor: pointer;
+}
+
+.timeline__slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: #e2e8f0;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.9);
+}
+
+.timeline__slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: #e2e8f0;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.9);
+}
+
+.timeline__slider:focus-visible {
+  outline: 1px solid rgba(57, 135, 229, 0.8);
+  outline-offset: 4px;
+}
+
+.timeline__speeds {
+  display: flex;
+  gap: 4px;
+}
+
+.timeline__speed {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.timeline__time {
+  min-width: 64px;
+  text-align: right;
+  white-space: nowrap;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Stats panel (curves; passive like the legend) ------------------ */
+
+.stats-panel {
+  position: absolute;
+  top: 64px; /* clears the toolbar bar above it */
+  left: 16px;
+  width: 300px; /* constraint: 260–420 px */
+  padding: 10px 12px 12px;
+  pointer-events: none; /* driven by playback via setCursor, never hovered */
+}
+
+.stats-panel__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+
+.stats-panel__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.stats-panel__legend-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.stats-panel__canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
 }
