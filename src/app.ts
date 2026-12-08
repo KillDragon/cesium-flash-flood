@@ -24,6 +24,12 @@
 //     the real armed state by a poll-diff in the rAF loop (this also catches
 //     self-deactivation paths the app is not notified about: commit, Esc,
 //     sub-3-vertex cancel).
+//   - Request identity (final-review race fix): every analyze() request
+//     carries a strictly increasing `gen` that the worker echoes on the
+//     response, and a PendingAnalysisQueue (src/app-queue.ts) gates each
+//     reply against its FIFO head. A reply is applied only when it answers
+//     the head request, so a superseded polygon's result can never render
+//     under a newer request's camera frame.
 //   - Imagery layering: hillshade BELOW Esri World Imagery, so an offline
 //     demo degrades to the hillshade instead of a black globe; the Esri credit
 //     string rides the provider and stays in Cesium's credit display.
@@ -32,6 +38,7 @@
 //     readout updated from this loop's rAF timestamps; no `fps` parameter →
 //     no overlay and zero behavioral change.
 import * as Cesium from 'cesium';
+import { PendingAnalysisQueue } from './app-queue';
 import { SCENES, type SceneDef } from './scenes';
 import { loadDemGrid, type DemGrid } from './engine/dem-grid';
 import type { AnalyzeRequest, AnalyzeResponse } from './engine/analysis-service';
@@ -110,7 +117,8 @@ export class App {
   private sourceMarker: Cesium.Entity | undefined;
   /** Bumped whenever an in-flight analysis becomes irrelevant. */
   private analyzeGeneration = 0;
-  private pendingAnalysis: { gen: number; resolve: () => void } | null = null;
+  /** In-flight analysis requests; the reply gate (see src/app-queue.ts). */
+  private readonly pendingQueue = new PendingAnalysisQueue();
   private analyzing = false;
 
   // --- flood playback state ---------------------------------------------------
@@ -268,20 +276,18 @@ export class App {
       type: 'module',
     });
     this.worker.onmessage = (event: MessageEvent<AnalyzeResponse>) => {
-      const pending = this.pendingAnalysis;
-      if (!pending || pending.gen !== this.analyzeGeneration) return; // superseded
-      this.pendingAnalysis = null;
+      const replyGen = event.data.gen;
+      if (replyGen === undefined || !this.pendingQueue.accept(replyGen)) {
+        return; // reply answers a superseded/torn-down request: never apply
+      }
       this.analyzing = false;
-      this.applyAnalysisResponse(event.data);
-      pending.resolve();
+      this.applyAnalysisResponse(event.data); // the reply's OWN payload
     };
     this.worker.onerror = () => {
-      const pending = this.pendingAnalysis;
-      if (!pending || pending.gen !== this.analyzeGeneration) return;
-      this.pendingAnalysis = null;
+      if (this.pendingQueue.size === 0) return; // nothing was in flight
+      this.pendingQueue.purge(); // every in-flight request died with the worker
       this.analyzing = false;
       this.showError(WORKER_FAILED);
-      pending.resolve();
     };
 
     // --- single animation loop -------------------------------------------------
@@ -409,10 +415,11 @@ export class App {
       demUrl: resolvePublicUrl(scene.demUrl),
       ring,
       mode,
+      gen, // identity echoed by the worker; gates the reply (app-queue)
       ...(mode === 'manual' && manualSource ? { manualSource } : {}),
     };
     return new Promise<void>((resolve) => {
-      this.pendingAnalysis = { gen, resolve };
+      this.pendingQueue.push({ gen, settle: resolve });
       this.worker.postMessage(request);
     });
   }
@@ -453,12 +460,11 @@ export class App {
 
   /** Tear the current simulation down: visuals, clock, panels, pending work. */
   private clearSimulation(): void {
-    // Drop any in-flight analysis and settle its promise.
+    // Drop any in-flight analysis and settle its promise: purging the queue
+    // means late replies for these generations are rejected on arrival.
     this.analyzeGeneration += 1;
     this.analyzing = false;
-    const pending = this.pendingAnalysis;
-    this.pendingAnalysis = null;
-    pending?.resolve();
+    this.pendingQueue.purge();
 
     this.primitive?.destroy();
     this.primitive = undefined;

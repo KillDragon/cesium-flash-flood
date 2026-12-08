@@ -16,6 +16,9 @@
 //     Remaining edge cases (DEM unreadable, malformed request, source outside
 //     the ring) are unreachable from the shipped UI and use dedicated
 //     non-pinned strings rather than crashing the caller.
+//   - The optional request field `gen` is a main-thread request identity
+//     (final-review race fix): it is echoed VERBATIM onto the response and
+//     never interpreted here, so the app can tell concurrent replies apart.
 import { loadDemGrid, type DemGrid } from './dem-grid';
 import { rasterizePolygon, type LonLat } from './rasterize';
 import { D8_OFFSETS, computeHydroField, pickAutoSource } from './hydro';
@@ -28,12 +31,18 @@ export type AnalyzeRequest = {
   ring: LonLat[];
   mode: 'auto' | 'manual';
   manualSource?: LonLat;
+  /**
+   * Request identity assigned by the app from a strictly increasing counter
+   * and echoed verbatim onto the response (see runAnalysis). Requests built
+   * without one — tests, direct callers — get responses without one.
+   */
+  gen?: number;
 };
 
 /** Worker response: the full scenario, or a user-facing error string. */
 export type AnalyzeResponse =
-  | { type: 'result'; result: FloodResult }
-  | { type: 'error'; message: string };
+  | { type: 'result'; result: FloodResult; gen?: number }
+  | { type: 'error'; message: string; gen?: number };
 
 /** Global Constraints: rings rasterizing to fewer cells are rejected. */
 const MIN_MASKED_CELLS = 50;
@@ -132,6 +141,16 @@ function analyzeLoaded(grid: DemGrid, req: AnalyzeRequest): AnalyzeResponse {
 }
 
 /**
+ * Attach the request's identity (when present) onto its response. The worker
+ * shell posts back whatever this module returns, so the echo rides along
+ * without touching worker.ts — the app's PendingAnalysisQueue matches each
+ * reply to the request that produced it via this field.
+ */
+function echoGen(req: AnalyzeRequest, response: AnalyzeResponse): AnalyzeResponse {
+  return req.gen === undefined ? response : { ...response, gen: req.gen };
+}
+
+/**
  * Run the full flash-flood analysis for `req`. Pure apart from the per-demUrl
  * DemGrid cache; NEVER rejects — failures are { type: 'error' } responses.
  */
@@ -140,13 +159,13 @@ export async function runAnalysis(req: AnalyzeRequest): Promise<AnalyzeResponse>
   try {
     grid = await loadCachedDem(req.demUrl);
   } catch {
-    return { type: 'error', message: 'DEM 数据加载失败' };
+    return echoGen(req, { type: 'error', message: 'DEM 数据加载失败' });
   }
   try {
-    return analyzeLoaded(grid, req);
+    return echoGen(req, analyzeLoaded(grid, req));
   } catch {
     // Unreachable through the shipped UI (all user-facing failures return
     // above); keeps the never-throw contract if the engine ever does.
-    return { type: 'error', message: '淹没分析失败' };
+    return echoGen(req, { type: 'error', message: '淹没分析失败' });
   }
 }
