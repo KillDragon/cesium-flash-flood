@@ -201,7 +201,9 @@ export function computeHillshade(grid: DemGrid): HillshadeImage {
       const rowN = Math.max(row - 1, 0); // north (row 0 = north edge)
       const rowS = Math.min(row + 1, height - 1);
       const denomX = Math.max(colR - colL, 1) * cellWm;
-      const denomY = Math.max(rowN - rowS, 1) * cellHm;
+      // rowS - rowN (not rowN - rowS): row increases southward, so the span
+      // count is positive; Math.max guards the degenerate 1-row grid.
+      const denomY = Math.max(rowS - rowN, 1) * cellHm;
       const p = (at(row, colR) - at(row, colL)) / denomX; // ∂z/∂east
       const q = (at(rowN, col) - at(rowS, col)) / denomY; // ∂z/∂north
 

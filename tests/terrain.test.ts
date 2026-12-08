@@ -40,8 +40,9 @@ const FLAT: DemGrid = {
 
 /**
  * North-south ridge: 16x10 grid of 0.001-deg cells at the equator, elevation
- * 111.32 * (7.5 - |col - 7.5|) m — crest on the center column → central
- * difference gradient p = ±0.5 (26.6-deg flanks). The west flank rises
+ * 111.32 * (7.5 - |col - 7.5|) m — crest on the center column. Cells are
+ * 0.001 deg lon wide ≈ 111.32 m at the equator, so the central difference
+ * gradient is p = ±1 (45-deg flanks). The west flank rises
  * eastward (faces WEST → lit by the 315-deg light); the east flank faces
  * east (shadowed).
  */
@@ -55,6 +56,25 @@ const RIDGE: DemGrid = (() => {
     }
   }
   return { width, height, west: 0, south: 0, east: 0.016, north: 0.01, elevations };
+})();
+
+/**
+ * Uniform north-facing 45-deg slope: 10x10 grid of 0.001-deg cells at the
+ * equator, elevation rising 110.54 m per row northward (row 0 = north edge).
+ * cellHm = 0.001 deg * 110540 m/deg = 110.54 m, so the N/S gradient is
+ * q = ∂z/∂north = +1 and p = 0 at EVERY cell — the regression anchor for the
+ * hillshade N/S denominator (interior two-span vs one-span central difference).
+ */
+const NORTH_SLOPE: DemGrid = (() => {
+  const width = 10;
+  const height = 10;
+  const elevations = new Float32Array(width * height);
+  for (let row = 0; row < height; row += 1) {
+    for (let col = 0; col < width; col += 1) {
+      elevations[row * width + col] = 110.54 * (height - 1 - row);
+    }
+  }
+  return { width, height, west: 0, south: 0, east: 0.01, north: 0.01, elevations };
 })();
 
 /**
@@ -135,6 +155,28 @@ describe('computeHillshade', () => {
     const westMean = westVals.reduce((a, b) => a + b, 0) / westVals.length;
     const eastMean = eastVals.reduce((a, b) => a + b, 0) / eastVals.length;
     expect(westMean).toBeGreaterThan(eastMean + 30);
+  });
+
+  it('north-facing 45-deg slope (p=0, q=+1) shades to the hand-computed 37', () => {
+    // Regression test: denomY was Math.max(rowN - rowS, 1), which is always 1
+    // (rowN < rowS), so interior two-span differences were divided by a
+    // one-span denominator → q = 2 here → dot < 0 → the whole slope went
+    // black (0). With the fixed Math.max(rowS - rowN, 1) the expected value:
+    //
+    //   Interior cell: rowN = row-1, rowS = row+1, z rises 110.54 m per row
+    //   northward, so z[rowN] - z[rowS] = 2 * 110.54 and
+    //     q = 2 * 110.54 / (2 * 110.54) = 1,   p = 0
+    //   (border rows use one span: 110.54 / 110.54 = 1 — same q everywhere).
+    //   Light 315 deg / 45 deg (from computeHillshade):
+    //     lightX = cos45·sin315 = -1/2, lightY = cos45·cos315 = +1/2,
+    //     lightZ = sin45 = √2/2
+    //   dot = (-p·lightX - q·lightY + lightZ) / √(1 + p² + q²)
+    //       = (0 - 1/2 + √2/2) / √2 = 1/2 - 1/(2√2) = 0.14644661
+    //   shade = 255 · 0.14644661 = 37.34 → 37  (Uint8Clamped rounds)
+    const lum = redChannel(computeHillshade(NORTH_SLOPE));
+    for (const value of lum) {
+      expect(value).toBe(37);
+    }
   });
 
   it('fills NODATA cells with the finite mean (hole in a flat grid stays flat)', () => {
