@@ -10,8 +10,9 @@
 //       grid origin, with the SMALLEST k >= 1 whose block count
 //       ceil(width/2^k) * ceil(height/2^k) <= maxCells. Only blocks holding at
 //       least one masked cell are emitted; a block's members are its masked
-//       indices in scan order and its rectangle is the union of the member
-//       cells' rectangles (edge blocks clamp to the grid bbox).
+//       indices in scan order and its rectangle is the block's FULL extent
+//       (clamped to the grid bbox at the south/east edges) — unmapped space
+//       inside a partially-filled block is painted too.
 //   - A merged cell's depth at time t is the MAX over its members of
 //     depthAt(result, member, t) — the flood extent never shrinks inside a
 //     merged cell just because it was batched.
@@ -35,7 +36,8 @@ import type { DemGrid } from '../engine/dem-grid';
 import { depthAt, type FloodResult } from '../engine/flood-engine';
 import { depthColor } from './ramp';
 
-/** One render rectangle: the union of its member source cells, in degrees. */
+/** One render rectangle (degrees): a single source cell, or the full extent
+ * of the 2^k x 2^k block it was merged into (clamped to the grid bbox). */
 export interface RenderCell {
   west: number;
   south: number;

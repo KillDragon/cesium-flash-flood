@@ -36,6 +36,8 @@ jobs:
         run: npm run build
 
       - name: Upload Pages artifact
+        # PR runs consume nothing from this artifact; upload on push only.
+        if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -158,14 +158,16 @@ export async function runAnalysis(req: AnalyzeRequest): Promise<AnalyzeResponse>
   let grid: DemGrid;
   try {
     grid = await loadCachedDem(req.demUrl);
-  } catch {
+  } catch (err) {
+    console.error('runAnalysis: DEM load failed:', err);
     return echoGen(req, { type: 'error', message: 'DEM 数据加载失败' });
   }
   try {
     return echoGen(req, analyzeLoaded(grid, req));
-  } catch {
+  } catch (err) {
     // Unreachable through the shipped UI (all user-facing failures return
     // above); keeps the never-throw contract if the engine ever does.
+    console.error('runAnalysis: analysis threw:', err);
     return echoGen(req, { type: 'error', message: '淹没分析失败' });
   }
 }

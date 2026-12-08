@@ -21,7 +21,7 @@ Bundled files (derived from the above, redistributed under the same terms):
 | 陕北黄土梁峁沟壑 (loess gullies, Yan'an) | `public/assets/dem/loess-yanan.tif` | ~69 KB | ~6×6 km, 109.35–109.42 E / 36.55–36.61 N | ~295 m |
 | 大渡河高山峡谷 (Dadu River gorge) | `public/assets/dem/gorge-daduhe.tif` | ~69 KB | ~6×6 km, 102.12–102.19 E / 29.85–29.91 N | ~2398 m |
 
-Each file is an int16 GeoTIFF (EPSG:4326, nodata `-32768`, uncompressed), cropped from the parent 1° GLO-30 tile, void-filled, and resampled to ≤ 200×200 cells. The DEM is the single data source shared by the terrain renderer and the flood engine.
+Each file is an int16 GeoTIFF (EPSG:4326, nodata `-32768`, uncompressed), cropped from the parent 1° GLO-30 tile, void-filled, and resampled to ≤ 200×200 cells. The DEM is the single data source shared by the terrain renderer and the flow-routing engine.
 
 Reproduce the pipeline:
 
