@@ -1,0 +1,12 @@
+[
+  {
+    "id": "loess-yanan",
+    "name": "陕北黄土梁峁沟壑",
+    "bbox": { "west": 109.35, "east": 109.42, "south": 36.55, "north": 36.61 }
+  },
+  {
+    "id": "gorge-daduhe",
+    "name": "大渡河高山峡谷",
+    "bbox": { "west": 102.12, "east": 102.19, "south": 29.85, "north": 29.91 }
+  }
+]
