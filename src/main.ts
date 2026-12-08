@@ -5,6 +5,7 @@
 // boots the App on the first configured scene. The UI stack hangs off the
 // same container; Cesium static assets resolve via window.CESIUM_BASE_URL,
 // which index.html sets before this module loads.
+import 'cesium/Source/Widgets/widgets.css';
 import { App } from './app';
 import { SCENES } from './scenes';
 

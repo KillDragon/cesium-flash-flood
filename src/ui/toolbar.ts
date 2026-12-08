@@ -15,8 +15,6 @@
 //   - This file is the single wiring point for the repo-wide UI stylesheet:
 //     the `import './styles.css'` below ships every ui/* style from any entry
 //     that pulls the toolbar in (the app entry imports this module).
-// @ts-expect-error TS2882 — CSS side-effect import; vite resolves it (no
-// ambient "*.css" module declaration exists in this tsconfig).
 import './styles.css';
 
 /** Action callbacks wired to the toolbar controls. */
