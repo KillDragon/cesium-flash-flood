@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -43,6 +44,11 @@ jobs:
     name: Deploy to GitHub Pages
     needs: build-and-test
     if: github.ref == 'refs/heads/main'
+    # One Pages deployment at a time; a superseded run is cancelled.
+    # Job-level (not workflow-level) so PR CI runs never share this group.
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read

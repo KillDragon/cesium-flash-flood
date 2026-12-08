@@ -1,0 +1,5 @@
+# Terrain DEM fixtures are binary.
+*.tif binary
+
+# Generated file — keep it out of repo language stats.
+package-lock.json linguist-generated=true
